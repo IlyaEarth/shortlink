@@ -3,4 +3,4 @@ dist/
 coverage/
 .env
 web/dist/
-*.log
+*.logserver/src/generated/

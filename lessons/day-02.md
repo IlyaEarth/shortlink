@@ -17,10 +17,14 @@
 - **Два `.env`.** Корневой — собственность Docker Compose (креды Postgres).
   `server/.env` — собственность приложения (DATABASE_URL, PORT).
 
-## Важные факты про Prisma 7 (проверено по докам 2026-11-24)
+## Важные факты про Prisma 7 (обновлено 2026-11-24, после инцидента с тегами)
 
-- Стабильная 7.x ставится как `prisma@prev` (тег `latest` отдаёт 8 RC!).
-- `new PrismaClient()` без driver adapter бросает ошибку. Нужны `@prisma/adapter-pg` + `pg`.
+- Клиент: `@prisma/client@^7` + `@prisma/adapter-pg@^7` + `pg`.
+- CLI для проектов на v7 — отдельный пакет `@prisma/prisma7@7`, бинарь `prisma7`.
+  Команды только через `npx prisma7 ...` (plain `prisma` теперь резолвится в 8,
+  у неё другая модель: contract/migration plan — `migrate dev` там нет).
+- Теги npm (`latest`, `prev`) мутабельны — второй урок «не доверяй тегам».
+- `new PrismaClient()` без driver adapter бросает ошибку.
 - `url` запрещён внутри schema.prisma (P1012). Строка подключения — в адаптер в коде.
 
 ## Задание
@@ -29,14 +33,16 @@
 
 ```bash
 cd ~/Documents/shortlink/server
-npm install --save-dev prisma@prev @types/pg
+npm uninstall prisma            # если успел поставить — убираем двусмысленность
+npm install --save-dev @prisma/prisma7@7 @types/pg
 npm install @prisma/client@^7 @prisma/adapter-pg@^7 pg dotenv
+npm pkg set scripts.db:migrate="prisma7 migrate dev"
 ```
 
 ### 2. Скаффолд
 
 ```bash
-npx prisma init --output src/generated/prisma
+npx prisma7 init --output src/generated/prisma
 ```
 
 Приведи `server/.env` к виду (креды — строго из корневого `.env`):
@@ -70,8 +76,8 @@ model Link {
 ### 4. Миграция
 
 ```bash
-npx prisma migrate dev --name init
-npx prisma generate
+npx prisma7 migrate dev --name init
+npx prisma7 generate
 ```
 
 Проверка таблицы:
@@ -168,5 +174,19 @@ git push
 
 ## Известные зоны трения
 
-- `migrate dev` падает → прислать текст ошибки целиком.
+- `P1001` — не достучались до адреса: смотреть порт/хост в `DATABASE_URL`.
+- `P1010` — сервер ответил, доступ запрещён: почти всегда рассинхрон паролей
+  между `server/.env` и кредами, которые контейнер усвоил при СОЗДАНИИ volume.
+  Диагностика: `docker exec $(docker compose ps -q postgres) printenv POSTGRES_PASSWORD`
+  + TCP-тест через `pg` с хоста. Лечение: вровнять пароль или `down -v` + `up -d`.
 - typecheck ругнётся на `src/generated` → прислать ошибку, это известное место в v7.
+
+## Разбор инцидента (2026-11-24)
+
+День 2 съёл много времени на три вещи: (1) npm-теги поплыли — Prisma 8 GA,
+plain `prisma` больше не имеет `migrate dev`, CLI v7 теперь `@prisma/prisma7`;
+(2) пароль в корневом `.env` менялся после первого запуска контейнера — volume
+не пересоздался, контейнер хранил старый пароль → P1010; (3) placeholder
+`DATABASE_URL` от `prisma7 init` указывал на несуществующий локальный порт
+51213 → P1001. Вывод: секреты в одном месте, теги npm не доверять, диагностика
+— от простого (что в файлах) к сложному (что в логах контейнера).
