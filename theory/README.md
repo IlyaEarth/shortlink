@@ -20,3 +20,4 @@
 | [day-01](day-01.md) | HTTP, Node.js и event loop, npm и lock-файлы, TypeScript strict, ESM-импорты, Express-конвейер, Docker и Compose, Git |
 | [day-02](day-02.md) | Реляционные БД, индексы, ORM, миграции (глубоко), архитектура Prisma 7, пулы соединений, переменные окружения, health checks, сети Docker |
 | [day-03](day-03.md) | Runtime-валидация и zod, криптогенерация и парадокс дней рождения, race condition и unique constraints, Express 5 глубже, SSRF, философия ошибок |
+| [day-04](day-04.md) | Редиректы 3xx (почему 302), порядок маршрутов в Express, жизненный цикл ссылки, 404 vs 410, soft delete через PATCH, open redirect |
