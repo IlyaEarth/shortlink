@@ -23,3 +23,21 @@ export async function createLink(input: CreateLinkInput) {
     }
   }
 }
+
+export async function getLinkByCode(code: string) {
+  return prisma.link.findUnique({ where: { code } });
+}
+
+export async function getLinkById(id: string) {
+  return prisma.link.findUnique({ where: { id } });
+}
+
+export async function deactivateLink(id: string) {
+  // updateMany + where isActive: true → возвращает count,
+  // который скажет, была ли ссылка уже неактивна
+  const result = await prisma.link.updateMany({
+    where: { id, isActive: true },
+    data: { isActive: false },
+  });
+  return result.count > 0;
+}
