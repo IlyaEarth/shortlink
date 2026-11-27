@@ -27,8 +27,8 @@ Testcontainers, k6, Pino.
 - [x] День 1 — каркас: Express + strict TS, React/Vite, PostgreSQL в compose
 - [x] День 2 — Prisma: модель Link, миграция, /health/ready
 - [x] День 3 — POST /api/links: zod-валидация, генерация короткого кода
-- [ ] День 4 — редирект GET /:code, срок действия, деактивация PATCH (выдано)
-- [ ] День 5 — единый формат ошибок, /health/live vs /ready, структура проекта
+- [x] День 4 — редирект GET /:code, срок действия, деактивация PATCH
+- [ ] День 5 — единый формат ошибок, /health/live vs /ready, структура проекта (выдано)
 - [ ] День 6 — тесты: unit + Testcontainers
 - [ ] День 7 — буфер, ревью недели, исправления
 
