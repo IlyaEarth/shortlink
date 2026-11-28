@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getLinkByCode } from '../services/links.js';
+import { ApiError } from '../lib/errors.js';
 
 export const redirectRouter = Router();
 
@@ -7,13 +8,10 @@ redirectRouter.get('/:code', async (req, res) => {
   const link = await getLinkByCode(req.params.code);
 
   if (!link) {
-    res.status(404).json({ error: 'not_found' });
-    return;
+    throw new ApiError(404, 'not_found', 'link not found');
   }
-  
   if (!link.isActive || (link.expiresAt && link.expiresAt < new Date())) {
-    res.status(410).json({ error: 'gone' });
-    return;
+    throw new ApiError(410, 'gone', 'link is inactive or expired');
   }
 
   res.set('Cache-Control', 'no-store');
