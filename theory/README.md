@@ -22,3 +22,4 @@
 | [day-03](day-03.md) | Runtime-валидация и zod, криптогенерация и парадокс дней рождения, race condition и unique constraints, Express 5 глубже, SSRF, философия ошибок |
 | [day-04](day-04.md) | Редиректы 3xx (почему 302), порядок маршрутов в Express, жизненный цикл ссылки, 404 vs 410, soft delete через PATCH, open redirect |
 | [day-05](day-05.md) | Формат ошибок как контракт, классы ошибок, порядок middleware, централизованный error handler, кэширование 302, безопасность заголовков |
+| [day-06](day-06.md) | Пирамида тестов, изоляция, Testcontainers (одноразовая БД в Docker), supertest, почему app экспортируется отдельно от listen, что не тестируем |

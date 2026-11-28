@@ -25,11 +25,18 @@
   },
   "devDependencies": {
     "@prisma/prisma7": "^7.10.1",
+    "@swc/core": "^1.16.22",
+    "@swc/jest": "^0.2.39",
     "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
     "eslint": "^10.15.0",
+    "jest": "^30.5.2",
     "prettier": "^3.10.1",
+    "supertest": "^7.3.2",
+    "testcontainers": "^12.2.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
