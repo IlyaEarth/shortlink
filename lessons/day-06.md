@@ -102,32 +102,30 @@ ISO → ок, expiresAt мусор → ошибка, expiresAt отсутств�
 Скелет (допиши тесты по критериям ниже):
 
 ```ts
-import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import request from 'supertest';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { execSync } from 'node:child_process';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/generated/prisma/client.js';
-import { app } from '../src/index.js';
+import type { Express } from 'express';
 
 jest.setTimeout(120_000);
 
+let app: Express;
 let container: StartedPostgreSqlContainer;
-let prisma: PrismaClient;
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start();
-  const url = container.getConnectionUri();
-  // миграции на чистую тестовую БД
-  execSync('npx prisma7 migrate deploy', {
-    env: { ...process.env, DATABASE_URL: url },
-  });
-  const adapter = new PrismaPg({ connectionString: url });
-  prisma = new PrismaClient({ adapter });
+  // ВАЖНО: env-переменная ставится ДО импорта приложения —
+  // singleton prisma в src/lib/prisma.ts читает её в момент импорта.
+  process.env.DATABASE_URL = container.getConnectionUri();
+  execSync('npx prisma7 migrate deploy', { env: { ...process.env } });
+  const mod = await import('../src/index.js'); // динамический импорт — после env
+  app = mod.app;
 });
 
 afterAll(async () => {
-  await prisma.$disconnect();
+  const { prisma } = await import('../src/lib/prisma.js');
+  await prisma.$disconnect(); // иначе Jest висит: пул соединений открыт
   await container.stop();
 });
 
@@ -150,7 +148,10 @@ describe('POST /api/links', () => {
 });
 ```
 
-Допиши сам минимум ещё 4 теста:
+Допиши сам минимум ещё 4 теста (заметь: первая версия скелета содержала
+баг — приложение получало dev-базу вместо контейнера, потому что импорт
+шёл раньше установки DATABASE_URL; исправленный вариант выше, подробности
+в `theory/day-06.md` раздел «Как тесты врут»):
 
 - редирект: `GET /:code` → 302 с `Location: цель`;
 - несуществующий код → 404 в едином формате;
