@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest.",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js\n",

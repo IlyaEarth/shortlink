@@ -9,7 +9,6 @@ import { errorHandler } from './middleware/error-handler.js';
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json());
-const port = process.env.PORT ?? 3000;
 
 app.get('/health/live', (_req, res) => {
   res.json({ status: 'ok' });
@@ -22,7 +21,7 @@ app.get('/health/ready', async (_req, res) => {
   } catch {
     res.status(503).json({ status: 'unavailable' });
   }
-});
+}); 
 
 app.use('/api/links', linksRouter);
 
@@ -34,6 +33,11 @@ app.use((_req, res) => {
 
 app.use(errorHandler);
 
-app.listen(port, () => {
-  console.log(`listening on ${port}`);
-});
+export { app };
+
+if (process.env.NODE_ENV !== 'test') {
+  const port = process.env.PORT ?? 3000;
+  app.listen(port, () => {
+    console.log(`listening on ${port}`);
+  });
+}

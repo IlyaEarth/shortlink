@@ -104,7 +104,7 @@ ISO → ок, expiresAt мусор → ошибка, expiresAt отсутств�
 ```ts
 import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import request from 'supertest';
-import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { execSync } from 'node:child_process';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
@@ -112,7 +112,7 @@ import { app } from '../src/index.js';
 
 jest.setTimeout(120_000);
 
-let container: PostgreSqlContainer;
+let container: StartedPostgreSqlContainer;
 let prisma: PrismaClient;
 
 beforeAll(async () => {
