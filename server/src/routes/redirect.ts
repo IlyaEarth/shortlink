@@ -16,6 +16,7 @@ redirectRouter.get('/:code', async (req, res) => {
     return;
   }
 
+  res.set('Cache-Control', 'no-store');
   // 302, не 301: браузер не должен запоминать цель
   res.redirect(302, link.targetUrl);
 });

@@ -3,8 +3,11 @@ import express from 'express';
 import { prisma } from './lib/prisma.js';
 import { linksRouter } from './routes/links.js';
 import { redirectRouter } from './routes/redirect.js';
+import { errorBody } from './lib/errors.js';
+import { errorHandler } from './middleware/error-handler.js';
 
 const app = express();
+app.disable('x-powered-by');
 app.use(express.json());
 const port = process.env.PORT ?? 3000;
 
@@ -24,6 +27,12 @@ app.get('/health/ready', async (_req, res) => {
 app.use('/api/links', linksRouter);
 
 app.use(redirectRouter);
+
+app.use((_req, res) => {
+  res.status(404).json(errorBody('not_found', 'route not found'));
+});
+
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(`listening on ${port}`);
