@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import { generateCode } from '../lib/code.js';
 import type { CreateLinkInput } from '../schemas/link.js';
 import { connectRedis, redis } from '../lib/redis.js';
+import { logger } from '../lib/logger.js';
 
 const MAX_ATTEMPTS = 5;
 const CACHE_PREFIX = 'link:';
@@ -15,31 +16,44 @@ function ttlFor(link: Link): number {
 }
 
 export async function getLinkByCodeCached(code: string) {
-  await connectRedis();
   const key = CACHE_PREFIX + code;
 
-  const cached = await redis.get(key);
+  let cached: string | null = null;
+  try {
+    await connectRedis();
+    cached = await redis.get(key);
+  } catch {
+    logger.warn('redis unavailable, bypassing cache');
+  }
+
   if (cached) {
     return JSON.parse(cached) as Link; // hit
   }
 
+  // miss (или деградация) — читаем источник правды
   const link = await prisma.link.findUnique({ where: { code } });
   if (link) {
-    await redis.set(key, JSON.stringify(link), { EX: ttlFor(link) });
+    try {
+      await redis.set(key, JSON.stringify(link), { EX: ttlFor(link) });
+    } catch {
+      // запись в кэш — оптимизация, а не обязательство
+    }
   }
-  return link; // miss: из БД, кэш пополнен
+  return link;
 }
 
 export async function createLink(input: CreateLinkInput) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await prisma.link.create({
+      const link = await prisma.link.create({
         data: {
           code: generateCode(),
           targetUrl: input.targetUrl,
           expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
         },
       });
+      logger.info({ code: link.code }, 'link created');
+      return link;
     } catch (e) {
       const isCollision =
         e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -60,7 +74,6 @@ export async function getLinkById(id: string) {
 export async function deactivateLink(id: string) {
   // updateMany + where isActive: true → возвращает count,
   // который скажет, была ли ссылка уже неактивна
-
   const link = await prisma.link.findUnique({ where: { id } });
 
   if (!link || !link.isActive) {
@@ -72,9 +85,14 @@ export async function deactivateLink(id: string) {
     data: { isActive: false },
   });
 
-  await connectRedis(); 
+  try {
+    await connectRedis();
+    await redis.del(CACHE_PREFIX + link.code);
+  } catch {
+    // истина уже в БД; кэш считает ссылку живой ещё до TTL (≤15 мин)
+    logger.warn({ code: link.code }, 'cache invalidation skipped, redis down');
+  }
 
-  await redis.del(CACHE_PREFIX + link.code);
-
+  logger.info({ id, code: link.code }, 'link deactivated');
   return true;
 }

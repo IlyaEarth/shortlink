@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import { ApiError, errorBody } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   // ожидаемая ошибка — код и статус из неё
@@ -8,6 +9,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
   // всё остальное — дефект: наружу обобщённо, детали в консоль
-  console.error(err);
+  logger.error({ err }, 'request failed')
   res.status(500).json(errorBody('internal', 'internal server error'));
 };
