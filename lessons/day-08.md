@@ -226,12 +226,18 @@ docker exec $(docker compose ps -q redis) redis-cli TTL link:$CODE
 
 # второй редирект — hit. Отследить можно по времени (не видно) — доверимся тесту
 
-# деактивация стирает ключ
-ID=$(curl -s localhost:3000/api/links/...) # или из psql
-# проще: создай ещё одну, забери id из POST-ответа
-curl -i -X PATCH localhost:3000/api/links/$ID
-docker exec $(docker compose ps -q redis) redis-cli GET link:$CODE_ТОЙ_ССЫЛКИ
-# ожидаю: (nil) — ключ стёрт
+# деактивация стирает ключ:
+# один POST → из ответа берём И code, И id (приём из day 7)
+RESP=$(curl -s -X POST localhost:3000/api/links -H 'Content-Type: application/json' \
+  -d '{"targetUrl":"https://redis.example.com/to-delete"}')
+CODE=$(echo $RESP | python3 -c 'import sys,json; print(json.load(sys.stdin)["code"])')
+ID=$(echo $RESP | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+
+curl -s -o /dev/null localhost:3000/$CODE     # редирект — кэш наполнился
+docker exec $(docker compose ps -q redis) redis-cli GET link:$CODE   # ключ есть
+
+curl -i -X PATCH localhost:3000/api/links/$ID                       # деактивируем
+docker exec $(docker compose ps -q redis) redis-cli GET link:$CODE   # ожидаю: (nil)
 ```
 
 ### 8. Коммит и push
