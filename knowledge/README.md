@@ -60,6 +60,7 @@ knowledge/
 | Express | [middleware](express/middleware.md) | Стек, порядок, async-ошибки, Router, камни |
 | Prisma | [orm & migrations](prisma/orm-and-migrations.md) | v7-архитектура, P2002, N+1, singleton |
 | npm | [packages & lockfile](npm/packages-and-lockfile.md) | Semver, npm ci, теги — не версии, скрипты |
+| Логирование | [pino](logging/pino.md) | Структурированные JSON-логи, уровни, контекст полями, pino-http, ловушки спама и секретов |
 
 ## Чего здесь пока нет (план)
 
