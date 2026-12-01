@@ -5,6 +5,7 @@ import { linksRouter } from './routes/links.js';
 import { redirectRouter } from './routes/redirect.js';
 import { errorBody } from './lib/errors.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { connectRedis } from './lib/redis.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -37,6 +38,9 @@ export { app };
 
 if (process.env.NODE_ENV !== 'test') {
   const port = process.env.PORT ?? 3000;
+
+  await connectRedis();
+
   app.listen(port, () => {
     console.log(`listening on ${port}`);
   });

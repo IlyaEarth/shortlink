@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { getLinkByCode } from '../services/links.js';
+import { getLinkByCodeCached } from '../services/links.js';
 import { ApiError } from '../lib/errors.js';
 
 export const redirectRouter = Router();
 
 redirectRouter.get('/:code', async (req, res) => {
-  const link = await getLinkByCode(req.params.code);
+  const link = await getLinkByCodeCached(req.params.code);
 
   if (!link) {
     throw new ApiError(404, 'not_found', 'link not found');

@@ -1,3 +1,4 @@
+import { describe, it, expect } from '@jest/globals';
 import { generateCode } from '../src/lib/code.js';
 
 const ALPHABET = /^[a-zA-Z0-9]{8}$/;

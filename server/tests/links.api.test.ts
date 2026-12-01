@@ -3,18 +3,27 @@ import request from 'supertest';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { execSync } from 'node:child_process';
 import type { Express } from 'express';
+import { GenericContainer, StartedTestContainer } from 'testcontainers';
 
 jest.setTimeout(120_000);
 
 let app: Express;
 let container: StartedPostgreSqlContainer;
+let redisContainer: StartedTestContainer;
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start();
   // ВАЖНО: env-переменная ставится ДО импорта приложения —
   // singleton prisma в src/lib/prisma.ts читает её в момент импорта.
+
+  redisContainer = await new GenericContainer('redis:8-alpine')
+    .withExposedPorts(6379)
+    .start();
+
+  process.env.REDIS_URL = `redis://${redisContainer.getHost()}:${redisContainer.getMappedPort(6379)}`;
   process.env.DATABASE_URL = container.getConnectionUri();
   // миграции на чистую тестовую БД
+
   execSync('npx prisma7 migrate deploy', {
     env: { ...process.env },
   });
@@ -27,6 +36,11 @@ afterAll(async () => {
   // закрываем пул приложения, иначе Jest висит с open handles
   const { prisma } = await import('../src/lib/prisma.js');
   await prisma.$disconnect();
+
+  const { redis } = await import('../src/lib/redis.js');
+  if (redis.isOpen) await redis.disconnect();
+  await redisContainer.stop();
+
   await container.stop();
 });
 
