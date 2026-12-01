@@ -7,16 +7,32 @@
 
 ## Как устроена
 
-Статьи разложены по технологиям:
+Статьи разложены по технологиям, одна статья = один крупный аспект:
 
 ```
 knowledge/
-├── README.md          ← ты здесь
-├── docker/            ← контейнеры, образы, volumes, сети
-├── postgres/          ← база данных, индексы, транзакции
-├── redis/             ← кэш, TTL, стратегии
-├── nodejs/            ← рантайм, event loop, модули
-└── ...
+├── README.md                 ← ты здесь
+├── docker/
+│   ├── volumes.md            ← тома данных
+│   └── images-containers-networks.md
+├── postgres/
+│   └── indexes-and-pools.md  ← индексы + пулы соединений
+├── redis/
+│   └── basics.md             ← типы, стратегии кэша, камни
+├── nodejs/
+│   └── event-loop.md
+├── http/
+│   └── methods-statuses-headers.md
+├── git/
+│   └── common-pitfalls.md
+├── typescript/
+│   └── strict-and-erasure.md
+├── express/
+│   └── middleware.md
+├── prisma/
+│   └── orm-and-migrations.md
+└── npm/
+    └── packages-and-lockfile.md
 ```
 
 ## Правила статей
@@ -27,9 +43,27 @@ knowledge/
   используем.
 - Если разбор родился из вопроса в чате — фиксируем здесь, чтобы не
   потерялся.
+- Подводные камни приводим на реальных инцидентах проекта, если они были.
 
 ## Индекс статей
 
 | Технология | Статья | О чём |
 |---|---|---|
-| Docker | [volumes](docker/volumes.md) | Тома данных: что это, три судьбы, почему у Redis volume нет |
+| Docker | [volumes](docker/volumes.md) | Тома: что это, три судьбы, почему у Redis volume нет |
+| Docker | [images & networks](docker/images-containers-networks.md) | Слои образов, compose, localhost-ловушка, порты |
+| PostgreSQL | [indexes & pools](postgres/indexes-and-pools.md) | B-tree, EXPLAIN, singleton-пул, max_connections |
+| Redis | [basics](redis/basics.md) | Типы данных, стратегии кэша, stampede, eviction |
+| Node.js | [event loop](nodejs/event-loop.md) | Фазы цикла, I/O vs CPU, непойманные rejection'ы |
+| HTTP | [methods & statuses](http/methods-statuses-headers.md) | Идемпотентность, коды ошибок, заголовки, CORS-затравка |
+| Git | [pitfalls](git/common-pitfalls.md) | Снимки vs диффы, .gitignore, force-push, секреты |
+| TypeScript | [strict & erasure](typescript/strict-and-erasure.md) | Стирание типов, strictNullChecks, опасность `as` |
+| Express | [middleware](express/middleware.md) | Стек, порядок, async-ошибки, Router, камни |
+| Prisma | [orm & migrations](prisma/orm-and-migrations.md) | v7-архитектура, P2002, N+1, singleton |
+| npm | [packages & lockfile](npm/packages-and-lockfile.md) | Semver, npm ci, теги — не версии, скрипты |
+
+## Чего здесь пока нет (план)
+
+- Тестирование (jest, testcontainers, изоляция) — после дня 9
+- Логирование (Pino, уровни, структурированные логи) — после дня 9
+- Nginx (reverse proxy, балансировка) — неделя 4
+- k6 (нагрузочное тестирование) — день 10
