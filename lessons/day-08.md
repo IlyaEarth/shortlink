@@ -125,33 +125,81 @@ export async function getLinkByCodeCached(code: string) {
 
 ### 5. Инвалидация при деактивации
 
-В `deactivateLink` (там же, в services): ПОСЛЕ успешного `updateMany`,
-если `count > 0` — стирай кэш. Подсказка: там есть только `id`, а ключ
-кэша — по `code`. Нужен `code`: возьми его одним запросом ДО update
-(`findUnique` по id) или измени логику на update с возвратом записи.
-Выбери сам — оба пути рабочие.
+Сейчас `deactivateLink` в `src/services/links.ts` выглядит примерно так:
+
+```ts
+export async function deactivateLink(id: string) {
+  const result = await prisma.link.updateMany({
+    where: { id, isActive: true },
+    data: { isActive: false },
+  });
+  return result.count > 0;
+}
+```
+
+Проблема: кэш лежит по ключу `link:<code>`, а здесь есть только `id`.
+Чтобы стереть кэш, нужен `code`. Задача — добыть его и стереть ключ.
+
+Рекомендуемый путь (проще и меняет меньше кода), шаг за шагом:
+
+1. **ДО** `updateMany` добавь запрос: `prisma.link.findUnique({ where: { id } })`.
+   Результат сохрани в переменную (например, `link`).
+2. Если `link` равен `null` — верни `false` (такой ссылки нет, update
+   не нужен). Если `link.isActive` уже `false` — тоже верни `false`
+   (PATCH дважды должен давать 404, как в дне 4).
+3. Выполни `updateMany` как сейчас (или `update` по id — без разницы,
+   запись точно существует после шага 2).
+4. **ПОСЛЕ** успешного update: `await connectRedis();` затем
+   `await redis.del(CACHE_PREFIX + link.code);`
+5. Верни `true`.
+
+`CACHE_PREFIX` уже объявлен выше в файле (шаг 4) — используй его, не
+дублируй строку `'link:'`.
+
+Порядок «сначала БД, потом кэш» — не случаен (теория, часть 4): инвалидация
+до записи оставила бы зазор, в который кэш наполнился бы старым.
 
 ### 6. Тесты: Redis-контейнер в Testcontainers
 
 В `tests/links.api.test.ts` в `beforeAll` (ДО динамического импорта app,
-рядом с DATABASE_URL):
+рядом с DATABASE_URL).
+
+Сначала — ОБЪЯВЛЕНИЕ переменной вверху файла, рядом с остальными
+(`container` объявлена так же):
 
 ```ts
-const redisContainer = await new GenericContainer('redis:8-alpine')
+let redisContainer: StartedTestContainer;
+```
+
+Импорты в шапку файла:
+
+```ts
+import { GenericContainer, type StartedTestContainer } from 'testcontainers';
+```
+
+Потом внутри `beforeAll` (перед `await import('../src/index.js')`!):
+
+```ts
+redisContainer = await new GenericContainer('redis:8-alpine')
   .withExposedPorts(6379)
   .start();
 process.env.REDIS_URL = `redis://${redisContainer.getHost()}:${redisContainer.getMappedPort(6379)}`;
 ```
 
-Импорт: `import { GenericContainer } from 'testcontainers';`
+Почему объявление отдельно, а присваивание в `beforeAll`: `afterAll`
+тоже должен видеть переменную, чтобы остановить контейнер. Локальный
+`const` внутри `beforeAll` до `afterAll` не доживёт.
 
-В `afterAll` ДО `container.stop()` добавь:
+В `afterAll` ДО остановки postgres-контейнера добавь:
 
 ```ts
 const { redis } = await import('../src/lib/redis.js');
 if (redis.isOpen) await redis.disconnect();
 await redisContainer.stop();
 ```
+
+(Порядок: сначала disconnect клиента, потом stop контейнера — наоборот
+получил бы сетевую ошибку на закрытии соединения.)
 
 Существующий тест «после деактивации (410)» теперь реально проверяет
 инвалидацию: если кэш не стирать, этот тест упадёт (кэш отдаст живую
