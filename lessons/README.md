@@ -40,11 +40,11 @@ Testcontainers, k6, Pino.
 
 - [x] День 8 — Redis: cache-aside, TTL, инвалидация при деактивации
 - [x] День 9 — устойчивость: таймауты Redis, деградация при падении, Pino-логи
-- [ ] День 10 — k6: baseline, сравнение «кэш прогрет / нет кэша» (выдано)
+- [x] День 10 — k6: baseline, сравнение «кэш прогрет / нет кэша»
 
 ## Неделя 3 — CI/CD и два окружения
 
-- [ ] День 11 — multi-stage Dockerfile, приложение не от root
+- [ ] День 11 — multi-stage Dockerfile, приложение не от root (выдано)
 - [ ] День 12 — GitHub Actions: lint, типы, тесты, npm ci
 - [ ] День 13 — образ с тегом SHA, dev/stage изоляция, smoke-тест, откат
 
