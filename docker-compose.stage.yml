@@ -1,0 +1,39 @@
+name: shortlink-stage
+
+services:
+  app:
+    image: linkshortener:latest
+    ports:
+      - "4000:3000"
+    environment:
+      DATABASE_URL: postgresql://stageuser:stagedev123@postgres:5432/shortlink_stage
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: stageuser
+      POSTGRES_PASSWORD: stagedev123
+      POSTGRES_DB: shortlink_stage
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - stage_pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+    ports:
+      - "6380:6379"
+
+volumes:
+  stage_pgdata:

@@ -132,11 +132,22 @@ cd server && docker build -t linkshortener:latest . && cd ..
 docker compose -f docker-compose.stage.yml up -d
 
 # миграции на stage-базу (отдельный управляемый шаг — не из реплик!)
+# ВАЖНО: в чистом node:26-alpine нет ни dotenv, ни prisma — конфиг
+# без dotenv создаём заранее, пакет ставим в контейнере:
+cat > /tmp/prisma7-stage.config.ts <<'EOF'
+import { defineConfig } from "prisma/config";
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: { path: "prisma/migrations" },
+  datasource: { url: process.env["DATABASE_URL"] },
+});
+EOF
 docker run --rm --network shortlink-stage_default \
   -e DATABASE_URL="postgresql://stageuser:stagedev123@postgres:5432/shortlink_stage" \
   -v "$PWD/server/prisma:/app/prisma" \
-  -v "$PWD/server/prisma7.config.ts:/app/prisma7.config.ts" \
-  -w /app node:26-alpine npx --yes @prisma/prisma7@7 migrate deploy
+  -v "/tmp/prisma7-stage.config.ts:/app/prisma7.config.ts" \
+  -w /app node:26-alpine \
+  sh -c "npm install --no-save --silent @prisma/prisma7@7 > /dev/null 2>&1 && npx prisma7 migrate deploy"
 ```
 
 Последняя команда — миграции как отдельный шаг, а не из приложения
