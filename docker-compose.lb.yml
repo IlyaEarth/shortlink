@@ -1,0 +1,56 @@
+name: shortlink-lb
+
+services:
+  app1:
+    image: linkshortener:latest
+    environment:
+      DATABASE_URL: postgresql://lbuser:lbdev123@postgres:5432/shortlink_lb
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  app2:
+    image: linkshortener:latest
+    environment:
+      DATABASE_URL: postgresql://lbuser:lbdev123@postgres:5432/shortlink_lb
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app1
+      - app2
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lbuser
+      POSTGRES_PASSWORD: lbdev123
+      POSTGRES_DB: shortlink_lb
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - lb_pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+
+volumes:
+  lb_pgdata:

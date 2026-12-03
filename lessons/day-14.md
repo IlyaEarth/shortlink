@@ -97,7 +97,10 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      # монтируем как conf.d/default.conf, а НЕ как nginx.conf:
+      # директива upstream разрешена только внутри блока http,
+      # а главный nginx.conf образа уже содержит http{} и включает conf.d/
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - app1
       - app2
