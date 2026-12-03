@@ -23,6 +23,7 @@ app.get('/health/live', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
+
 app.get('/health/ready', async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -49,7 +50,32 @@ if (process.env.NODE_ENV !== 'test') {
 
   await connectRedis();
 
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`listening on ${port}`);
   });
+
+  async function shutdown(signal: string) {
+    console.log(`${signal} received, shutting down gracefully`);
+
+    // 1. перестаём принимать новые соединения,
+    //    дожидаемся текущих запросов
+    server.close(async () => {
+      // 2. закрываем пулы соединений
+      await prisma.$disconnect();
+      const { redis } = await import('./lib/redis.js');
+      if (redis.isOpen) await redis.disconnect();
+      console.log('shutdown complete');
+      process.exit(0);
+    });
+
+    // 3. страховка: если за 8 секунд не закрылись — выходим сами,
+    //    не дожидаясь SIGKILL от Docker (10s)
+    setTimeout(() => {
+      console.error('forced shutdown after timeout');
+      process.exit(1);
+    }, 8000);
+  }
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
 }
