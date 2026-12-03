@@ -45,8 +45,8 @@ Testcontainers, k6, Pino.
 ## Неделя 3 — CI/CD и два окружения
 
 - [x] День 11 — multi-stage Dockerfile, приложение не от root
-- [ ] День 12 — GitHub Actions: lint, типы, тесты, npm ci (выдано)
-- [ ] День 13 — образ с тегом SHA, dev/stage изоляция, smoke-тест, откат
+- [x] День 12 — GitHub Actions: lint, типы, тесты, npm ci
+- [ ] День 13 — образ с тегом SHA, dev/stage изоляция, smoke-тест, откат (выдано)
 
 ## Неделя 4 — балансировка и завершение
 
