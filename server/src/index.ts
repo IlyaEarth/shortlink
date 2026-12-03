@@ -11,6 +11,12 @@ import {logger} from './lib/logger.js'
 
 const app = express();
 app.disable('x-powered-by');
+
+// HTTP-логи — первым middleware, до роутов, иначе не увидит запросы
+if (process.env.NODE_ENV !== 'test') {
+  app.use(pinoHttp({ logger }));
+}
+
 app.use(express.json());
 
 app.get('/health/live', (_req, res) => {
@@ -41,7 +47,6 @@ export { app };
 if (process.env.NODE_ENV !== 'test') {
   const port = process.env.PORT ?? 3000;
 
-  app.use(pinoHttp({ logger }));
   await connectRedis();
 
   app.listen(port, () => {
